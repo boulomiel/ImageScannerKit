@@ -21,12 +21,12 @@ let package = Package(
         ),
         .testTarget(
             name: "ScannerKitTests",
-            dependencies: ["ScannerKit"],
+            dependencies: ["ScannerKit", "opencv2"],
             resources: [.process("Resources")]
         ),
         .binaryTarget(name: "ImageScannerKit",
                       path: "../xcframeworks/ImageScannerKit.xcframework"),
-//        .binaryTarget(name: "opencv2",
-//                      path: "../opencv2.xcframework")
+        .binaryTarget(name: "opencv2",
+                      path: "../opencv2.xcframework")
     ]
 )
