@@ -15,6 +15,7 @@ FOUNDATION_EXPORT const unsigned char ImageScannerKitVersionString[];
 
 // In this header, you should import all the public headers of your framework using statements like #import <ImageScannerKit/PublicHeader.h>
 #import "DocumentDetectorIOS.h"
+#import "ISKDetectionConfig.h"
 #import "UIImage.h"
 #import "CameraHandler.h"
 #import "CameraHandlerFrameHolder.h"

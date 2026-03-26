@@ -7,23 +7,26 @@ let package = Package(
     name: "ScannerKit",
     platforms: [.iOS(.v18)],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
             name: "ScannerKit",
             targets: ["ScannerKit"]),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "ScannerKit",
-            dependencies: ["ImageScannerKit"]
+            dependencies: ["ImageScannerKit"],
+//            linkerSettings: [
+//                .linkedFramework("opencv2")
+//            ]
         ),
         .testTarget(
             name: "ScannerKitTests",
-            dependencies: ["ScannerKit"]
+            dependencies: ["ScannerKit"],
+            resources: [.process("Resources")]
         ),
         .binaryTarget(name: "ImageScannerKit",
-                      path: "../xcframeworks/ImageScannerKit.xcframework")
+                      path: "../xcframeworks/ImageScannerKit.xcframework"),
+//        .binaryTarget(name: "opencv2",
+//                      path: "../opencv2.xcframework")
     ]
 )

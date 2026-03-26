@@ -13,9 +13,6 @@
 
 @interface DocumentDetector : NSObject
 
- // Detects a document in the given UIImage and returns the processed image along with detected corner points.
- // - Parameter image: The input UIImage containing the document.
- // - Parameter completion: A callback that returns a processed UIImage and an NSArray of NSValue containing CGPoint coordinates of detected corners.
 - (void)detectDocumentIn:(cv::Mat &)image
               completion:(void (^)(cv::Mat processedImage, std::vector<cv::Point> cornerPoints))completion;
 

@@ -1,5 +1,5 @@
 //
-//  DocumentDetector.m
+//  DocumentDetectorIOS.m
 //  ImageScannerKit
 //
 //  Created by Ruben Mimoun on 17/03/2025.
@@ -7,7 +7,9 @@
 
 #import <Foundation/Foundation.h>
 #import "DocumentDetectorIOS.h"
+#import "ISKDetectionConfig.h"
 #import "CameraHandler.h"
+#import "DetectionConfig.hpp"
 #import "Erosion.hpp"
 #import "Thresholded.hpp"
 #import "GrayScale.hpp"
@@ -26,31 +28,41 @@
 using namespace cv;
 using namespace std;
 
+@interface ISKDetectionConfig (Internal)
+- (DetectionConfig)toCppConfig;
+@end
+
 @implementation DocumentDetectorIOS
 
 PointToCGConverter *converter = [[PointToCGConverter alloc] init];
 Mat mat, image_copy;
 
 - (void)detectDocumentIn:(UIImage *)image completion:(void (^)(UIImage *, NSArray<NSValue *> *))completion {
+    [self detectDocumentIn:image withConfig:[ISKDetectionConfig defaultConfig] completion:completion];
+}
+
+- (void)detectDocumentIn:(UIImage *)image withConfig:(ISKDetectionConfig *)iskConfig completion:(void (^)(UIImage *, NSArray<NSValue *> *))completion {
+    DetectionConfig config = [iskConfig toCppConfig];
+
     UIImageToMat(image, mat);
 
     cvtColor(mat, mat, COLOR_BGR2BGRA);
     mat.copyTo(image_copy);
-  //  NSLog(@"Mat size: %d x %d, Channels: %d", image_copy.rows, image_copy.cols, image_copy.channels());
 
     auto grayScale = std::make_unique<GrayScale>();
-    auto blurry = std::make_unique<Blurry>();
-    auto thresHolded = std::make_unique<Thresholded>();
-    auto openErosion = std::make_unique<Erosion>(MORPH_OPEN);
-    auto closeErosion = std::make_unique<Erosion>(MORPH_CLOSE);
-    auto canny = std::make_unique<Cannyied>();
+    auto blurry = std::make_unique<Blurry>(config.blur);
+    auto thresHolded = std::make_unique<Thresholded>(config.threshold);
+    auto openErosion = std::make_unique<Erosion>(MORPH_OPEN, config.erosion);
+    auto closeErosion = std::make_unique<Erosion>(MORPH_CLOSE, config.erosion);
+    auto canny = std::make_unique<Cannyied>(config.canny);
     __weak typeof(self) weakSelf = self;
-    
-    auto detectPolygon = std::make_unique<DetectPolygon>(0.2, 0, [&, weakSelf](const std::vector<cv::Point> points){
+
+    auto detectPolygon = std::make_unique<DetectPolygon>(config.polygon, [&, weakSelf](const std::vector<cv::Point> points){
         if(!weakSelf) { return; }
         completion(MatToUIImage(mat), [converter convertPoint:points]);
     });
-   
+
+    // Canonical pipeline order
     grayScale->setNext(blurry.get());
     blurry->setNext(closeErosion.get());
     closeErosion->setNext(thresHolded.get());

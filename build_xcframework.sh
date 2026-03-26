@@ -17,7 +17,7 @@ xcodebuild archive -scheme "$SCHEME_NAME" -sdk iphoneos \
 
 xcodebuild archive -scheme "$SCHEME_NAME" -sdk iphonesimulator \
   -archivePath "$DERIVED_DATA_PATH/$SCHEME_NAME-iphonesimulator.xcarchive" \
-  SKIP_INSTALL=NO BUILD_LIBRARY_FOR_DISTRIBUTION=YES
+  SKIP_INSTALL=NO BUILD_LIBRARY_FOR_DISTRIBUTION=YES ARCHS=arm64
 
 # Step 3: Define paths for the frameworks
 FRAMEWORK_IPHONEOS="$DERIVED_DATA_PATH/$SCHEME_NAME-iphoneos.xcarchive/Products/Library/Frameworks/$FRAMEWORK_NAME.framework"
