@@ -28,6 +28,10 @@ public struct AnimatableVector: VectorArithmetic, Sendable {
 
     public var values: [Double]
 
+    public init(values: [Double]) {
+        self.values = values
+    }
+
     public  mutating func scale(by rhs: Double) {
         values = vDSP.multiply(rhs, values)
     }

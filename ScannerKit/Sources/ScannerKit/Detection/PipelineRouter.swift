@@ -12,22 +12,9 @@ public final class PipelineRouter: @unchecked Sendable {
 
     private lazy var openCVDetector: OpenCVDocumentDetector = .init()
     private lazy var visionDetector: VisionDocumentDetector = .init()
-
+    
+    // decides if using opencv detection or Vision x OpenCV
     public var activePipeline: DetectionPipelineType = .vision
-//    {
-//        get {
-//            guard let raw = UserDefaults.standard.string(forKey: Self.userDefaultsKey),
-//                  let type = DetectionPipelineType(rawValue: raw) else {
-//                return .openCV
-//            }
-//            return type
-//        }
-//        set {
-//            #if DEBUG || QA
-//            UserDefaults.standard.set(newValue.rawValue, forKey: Self.userDefaultsKey)
-//            #endif
-//        }
-//    }
 
     private init() {}
 
