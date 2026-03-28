@@ -28,7 +28,9 @@ public final class VisionFrameDetector {
         isProcessing = true
         defer { isProcessing = false }
 
-        let handler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: .right, options: [:])
+        // videoRotationAngle=90 on the capture connection delivers portrait-oriented buffers,
+        // so we use .up (no additional rotation needed).
+        let handler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: .up, options: [:])
         let request = VNDetectDocumentSegmentationRequest()
 
         do {
@@ -43,8 +45,8 @@ public final class VisionFrameDetector {
 
         let bufferWidth = CVPixelBufferGetWidth(pixelBuffer)
         let bufferHeight = CVPixelBufferGetHeight(pixelBuffer)
-        // After .right orientation, the effective image is portrait: width=bufferHeight, height=bufferWidth
-        let imageSize = CGSize(width: bufferHeight, height: bufferWidth)
+        // Buffer is already portrait (1080×1920) thanks to videoRotationAngle=90
+        let imageSize = CGSize(width: bufferWidth, height: bufferHeight)
 
         let corners = Self.convertCorners(from: observation, imageSize: imageSize)
         let frameImage = pixelBufferToUIImage(pixelBuffer)
@@ -80,9 +82,11 @@ public final class VisionFrameDetector {
 
     private nonisolated func pixelBufferToUIImage(_ pixelBuffer: CVPixelBuffer) -> UIImage {
         let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
+        // Buffer is already portrait (videoRotationAngle=90), no orientation adjustment needed.
+        // The CGImage pixel data matches the portrait corner coordinate space directly.
         guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else {
             return UIImage()
         }
-        return UIImage(cgImage: cgImage, scale: 1.0, orientation: .right)
+        return UIImage(cgImage: cgImage)
     }
 }

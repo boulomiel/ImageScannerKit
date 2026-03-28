@@ -8,7 +8,7 @@ public final class VisionAutoSnapHandler {
         public var frameBufferSize: Int
         public var varianceTolerance: Double
 
-        public init(frameBufferSize: Int = 60, varianceTolerance: Double = 0.1) {
+        public init(frameBufferSize: Int = 30, varianceTolerance: Double = 0.1) {
             self.frameBufferSize = frameBufferSize
             self.varianceTolerance = varianceTolerance
         }

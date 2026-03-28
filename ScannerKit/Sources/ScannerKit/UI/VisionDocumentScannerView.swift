@@ -74,6 +74,9 @@ public struct VisionDocumentScannerView: ImageScannerViewProtocol {
                     snapped: snapped,
                     cropped: Snapped(cgImage: snapped.crop(), points: snapped.points)
                 )
+                .onAppear {
+                    self.cameraManager.stopCamera()
+                }
             case .perspective(let image):
                 perspectiveView(image: image)
             @unknown default:
