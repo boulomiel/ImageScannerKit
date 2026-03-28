@@ -30,11 +30,11 @@ public struct DocumentScannerView: ImageScannerViewProtocol {
     }
     
     public init() { }
-        
+    
     public var body: some View {
-        #if targetEnvironment(simulator)
+#if targetEnvironment(simulator)
         ContentUnvailable()
-        #else
+#else
         ContentAvailable()
             .onDisappear(perform: {
                 self.cameraViewHandler.stopCamera?()
@@ -44,7 +44,7 @@ public struct DocumentScannerView: ImageScannerViewProtocol {
                     flow = s
                 }
             }
-        #endif
+#endif
     }
     
     @ViewBuilder
