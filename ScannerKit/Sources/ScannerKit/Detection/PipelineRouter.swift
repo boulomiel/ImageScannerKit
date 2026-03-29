@@ -1,12 +1,11 @@
 import UIKit
 import Combine
+import ImageScannerKit
 
 @MainActor
 public final class PipelineRouter: @unchecked Sendable {
 
     public static let shared = PipelineRouter()
-
-    private static let userDefaultsKey = "com.scanbee.detectionPipeline"
 
     public let telemetrySubject = PassthroughSubject<DetectionTelemetry, Never>()
 
@@ -15,7 +14,8 @@ public final class PipelineRouter: @unchecked Sendable {
     
     // decides if using opencv detection or Vision x OpenCV
     public var activePipeline: DetectionPipelineType = .vision
-
+    private var cameraHandler: CameraViewAction?
+    
     private init() {}
 
     public func detector() -> any DocumentDetecting {
@@ -25,6 +25,19 @@ public final class PipelineRouter: @unchecked Sendable {
         case .vision:
             return visionDetector
         }
+    }
+    
+    public func cameraHandler(cameraEvent: CurrentValueSubject<Flow, Never>) -> CameraViewAction {
+        if let cameraHandler {
+            return cameraHandler
+        }
+        switch activePipeline {
+        case .openCV:
+            cameraHandler = SharedCamera.shared.cameraViewHandler
+        case .vision:
+            cameraHandler = VisionCameraViewHandler(cameraEvent: cameraEvent)
+        }
+        return cameraHandler!
     }
 
     public func detect(in image: UIImage, with config: DetectionConfiguration = .default) async -> DetectionResult {

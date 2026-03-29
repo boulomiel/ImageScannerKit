@@ -7,8 +7,8 @@
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
-#import <CameraHandlerFrameHolder.h>
-#import <CameraHandlerDelegate.h>
+#import "CameraHandlerFrameHolder.h"
+#import "CameraHandlerDelegate.h"
 
 NS_ASSUME_NONNULL_BEGIN
 

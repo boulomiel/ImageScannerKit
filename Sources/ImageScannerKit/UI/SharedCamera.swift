@@ -11,9 +11,9 @@ import SwiftUI
 @MainActor
 final public class SharedCamera {
     
-    static let shared: SharedCamera = .init()
+    public static let shared: SharedCamera = .init()
     
-    let cameraViewHandler: CameraView.CameraViewHandler
+    public let cameraViewHandler: CameraView.CameraViewHandler
     let cameraEvent: CurrentValueSubject<Flow, Never>
     
     private init() {

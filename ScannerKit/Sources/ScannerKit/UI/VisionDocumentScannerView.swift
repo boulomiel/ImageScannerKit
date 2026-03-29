@@ -4,16 +4,13 @@ import ImageScannerKit
 
 public struct VisionDocumentScannerView: ImageScannerViewProtocol {
 
+    @Environment(\.cameraHandler) private var cameraViewHandler
     @Environment(\.cameraEvent) private var snappedEvent
     @State private var flow: Flow = .camera
     @State private var vector: AnimatableVector = .zero
     @State private var scaleX: Double = 0.0
     @State private var scaleY: Double = 0.0
     @State private var geoSize: CGSize = .zero
-    @State private var cameraManager = VisionCameraManager()
-    @State private var frameDetector = VisionFrameDetector()
-    @State private var autoSnapHandler = VisionAutoSnapHandler()
-    @State private var canSnap = true
     @Namespace private var perspective
 
     public var onDocumentDetected: (_ points: [NSValue], _ uiImage: UIImage) -> Void = { _, _ in }
@@ -37,7 +34,7 @@ public struct VisionDocumentScannerView: ImageScannerViewProtocol {
 #else
         contentAvailable()
             .onDisappear {
-                cameraManager.stopCamera()
+                cameraViewHandler.stopCamera?()
             }
             .onReceive(snappedEvent) { newFlow in
                 withAnimation {
@@ -58,24 +55,18 @@ public struct VisionDocumentScannerView: ImageScannerViewProtocol {
                     .onAppear {
                         configurePipeline()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                            cameraManager.startCamera()
+                            cameraViewHandler.startCamera?()
                         }
                     }
             case .detected(let snapped, let cropped):
                 detectedView(snapped: snapped, cropped: cropped)
-                    .onAppear {
-                        canSnap = false
-                    }
-                    .onDisappear {
-                        canSnap = true
-                    }
             case .snap(let snapped):
                 detectedView(
                     snapped: snapped,
                     cropped: Snapped(cgImage: snapped.crop(), points: snapped.points)
                 )
                 .onAppear {
-                    self.cameraManager.stopCamera()
+                    cameraViewHandler.stopCamera?()
                 }
             case .perspective(let image):
                 perspectiveView(image: image)
@@ -90,8 +81,10 @@ public struct VisionDocumentScannerView: ImageScannerViewProtocol {
     private func scanView() -> some View {
         GeometryReader { geo in
             ZStack {
-                VisionCameraPreview(session: cameraManager.captureSession)
-                    .ignoresSafeArea()
+                if let visionHandler = cameraViewHandler as? VisionCameraViewHandler {
+                    VisionCameraPreview(session: visionHandler.captureSession)
+                        .ignoresSafeArea()
+                }
 
                 DocumentShape(vector: vector)
                     .stroke(style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [8]))
@@ -131,52 +124,34 @@ public struct VisionDocumentScannerView: ImageScannerViewProtocol {
     // MARK: - Pipeline Wiring
 
     private func configurePipeline() {
-        cameraManager.configure()
-        cameraManager.onFrameReceived = { [frameDetector] pixelBuffer in
-            guard let result = frameDetector.detect(in: pixelBuffer) else { return }
+        guard let visionHandler = cameraViewHandler as? VisionCameraViewHandler else { return }
 
-            Task { @MainActor in
-                guard canSnap else { return }
-                handleDetection(result)
+        // Wire the shared cameraEvent so snap/detected flow transitions work
+        visionHandler.cameraEvent = snappedEvent
+
+        visionHandler.DocumentDetected = { points, image in
+            let pts = points.map { $0.cgPointValue }
+
+            onDocumentDetected(points, image)
+
+            guard geoSize != .zero, visionHandler.cameraResolution != .zero else { return }
+
+            let sx = geoSize.width / visionHandler.cameraResolution.width
+            let sy = geoSize.height / visionHandler.cameraResolution.height
+
+            scaleX = sx
+            scaleY = sy
+
+            withAnimation(.interactiveSpring(duration: 0.5)) {
+                var v = AnimatableVector.zero
+                v.values = [
+                    pts[0].x * sx, pts[0].y * sy,
+                    pts[1].x * sx, pts[1].y * sy,
+                    pts[2].x * sx, pts[2].y * sy,
+                    pts[3].x * sx, pts[3].y * sy,
+                ]
+                vector = v
             }
         }
-
-        autoSnapHandler.onSnap = { [snappedEvent, autoSnapHandler] corners, image in
-            Task { @MainActor in
-                guard let cgImage = image.cgImage else { return }
-                let nsValues = corners.map { NSValue(cgPoint: $0) }
-                let snapped = Snapped(cgImage: cgImage, points: nsValues)
-                let cropped = Snapped(cgImage: snapped.crop(), points: nsValues)
-                snappedEvent.send(.detected(snapped: snapped, cropped: cropped))
-            }
-        }
-    }
-
-    private func handleDetection(_ result: FrameDetectionResult) {
-        let corners = result.corners
-        let nsValues = corners.map { NSValue(cgPoint: $0) }
-
-        onDocumentDetected(nsValues, result.frameImage)
-
-        guard geoSize != .zero, cameraManager.cameraResolution != .zero else { return }
-
-        let sx = geoSize.width / cameraManager.cameraResolution.width
-        let sy = geoSize.height / cameraManager.cameraResolution.height
-
-        scaleX = sx
-        scaleY = sy
-
-        withAnimation(.interactiveSpring(duration: 0.5)) {
-            var v = AnimatableVector.zero
-            v.values = [
-                corners[0].x * sx, corners[0].y * sy,
-                corners[1].x * sx, corners[1].y * sy,
-                corners[2].x * sx, corners[2].y * sy,
-                corners[3].x * sx, corners[3].y * sy,
-            ]
-            vector = v
-        }
-
-        autoSnapHandler.addDetection(corners: corners, image: result.frameImage)
     }
 }

@@ -9,12 +9,16 @@ public final class VisionCameraManager: NSObject {
     public private(set) var cameraResolution: CGSize = .zero
 
     nonisolated(unsafe) public var onFrameReceived: ((CVPixelBuffer) -> Void)?
+    /// Called exactly once on the frame queue when a manual snap is requested.
+    /// Receives a `UIImage` rendered from the pixel buffer (safe to hold beyond the callback).
+    nonisolated(unsafe) public var onSnapReceived: ((CVPixelBuffer) -> Void)?
+    nonisolated(unsafe) private var onSnapRequest: (() -> Void)?
 
     nonisolated(unsafe) private let videoOutput = AVCaptureVideoDataOutput()
     private let sessionQueue = DispatchQueue(label: "com.scanbee.vision.session")
     private let frameQueue = DispatchQueue(label: "com.scanbee.vision.frame")
     private var isConfigured = false
-    nonisolated(unsafe) private var latestPixelBuffer: CVPixelBuffer?
+    private let ciContext = CIContext()
 
     public func configure() {
         guard !isConfigured else { return }
@@ -94,12 +98,11 @@ public final class VisionCameraManager: NSObject {
         device.unlockForConfiguration()
     }
 
-    public func snapCurrentFrame() -> UIImage? {
-        guard let pixelBuffer = latestPixelBuffer else { return nil }
-        let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
-        let context = CIContext()
-        guard let cgImage = context.createCGImage(ciImage, from: ciImage.extent) else { return nil }
-        return UIImage(cgImage: cgImage, scale: 1.0, orientation: .right)
+    public func snapCurrentFrame() {
+        print(onSnapRequest == nil , onSnapReceived == nil)
+        frameQueue.async { [weak self] in
+            self?.onSnapRequest?()
+        }
     }
 }
 
@@ -110,7 +113,9 @@ extension VisionCameraManager: AVCaptureVideoDataOutputSampleBufferDelegate {
         from connection: AVCaptureConnection
     ) {
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        latestPixelBuffer = pixelBuffer
+        onSnapRequest = { [weak self] in
+            self?.onSnapReceived?(pixelBuffer)
+        }
         onFrameReceived?(pixelBuffer)
     }
 }
