@@ -132,8 +132,6 @@ public struct VisionDocumentScannerView: ImageScannerViewProtocol {
         visionHandler.DocumentDetected = { points, image in
             let pts = points.map { $0.cgPointValue }
 
-            onDocumentDetected(points, image)
-
             guard geoSize != .zero, visionHandler.cameraResolution != .zero else { return }
 
             let sx = geoSize.width / visionHandler.cameraResolution.width

@@ -29,7 +29,6 @@ public final class VisionCameraViewHandler: NSObject, CameraViewAction {
     /// Set by the view or coordinator that owns this handler — typically via `\.cameraEvent` environment.
     public var cameraEvent: CurrentValueSubject<Flow, Never>?
 
-    private var lastDetectedCorners: [NSValue] = []
     private var isAutoDetectionEnabled = true
 
     public var captureSession: AVCaptureSession { cameraManager.captureSession }
@@ -77,8 +76,6 @@ public final class VisionCameraViewHandler: NSObject, CameraViewAction {
 
     private func handleDetection(_ result: FrameDetectionResult) {
         let nsValues = result.corners.map { NSValue(cgPoint: $0) }
-        lastDetectedCorners = nsValues
-
         DocumentDetected(nsValues, result.frameImage)
         moreDetectionActions.forEach { $0(nsValues, result.frameImage) }
 

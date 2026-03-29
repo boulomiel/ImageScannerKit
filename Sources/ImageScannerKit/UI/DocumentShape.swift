@@ -70,7 +70,6 @@ public struct DocumentShape: Shape {
         }
         return Path { path in
             let xStep = rect.width / CGFloat(vector.values.count)
-            var currentX: CGFloat = xStep
             path.move(to: .init(x: vector.values[0], y: vector.values[1]))
             path.addLine(to: .init(x: vector.values[2], y: vector.values[3]))
             path.addLine(to: .init(x: vector.values[4], y: vector.values[5]))
